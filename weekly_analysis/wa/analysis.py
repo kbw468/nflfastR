@@ -1,6 +1,7 @@
 """Sweeps, survival tests, per-game situational reads and the combined ranking."""
 import itertools
 import math
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -9,10 +10,28 @@ from . import traits as TR
 
 
 
+@dataclass(frozen=True)
+class Params:
+    """Requirements behind the three signals. Defaults are the live report's."""
+    surv_n: int = 40            # survival test: min n
+    surv_off: float = 0.04      # survival test: min distance of pct from 50%
+    surv_half: float = 0.02     # survival test: each hold-out half leans the same way by at least this
+    surv_agree: float = 0.6     # survival test: share of seasons on the same side of 50%
+    cond_n: int = 10            # min n for a side conditional (feeds situational z and breadth)
+    side_breadth_z: float = 0.5  # |adj z| for a side conditional to count toward breadth
+    total_n: int = 10           # min n for a total-read combination
+    total_top: int = 25         # total-read rows summed into situational z / counted for breadth
+    total_breadth_z: float = 1.0  # |z| for a total-read row to count toward breadth
+
+
+DEFAULT = Params()
+
+
 class Pop:
     """Outcome arrays for a population of rows; stats for boolean masks over it."""
 
-    def __init__(self, result, seasons, win, loss, split):
+    def __init__(self, result, seasons, win, loss, split, prm=None):
+        self.prm = prm or DEFAULT
         r = np.asarray(result, dtype=object)
         self.w = (r == win)
         self.l = (r == loss)
@@ -49,18 +68,19 @@ class Pop:
             if n and ((sp > 0.5 and out["pct"] > 0.5) or (sp < 0.5 and out["pct"] < 0.5)):
                 agree += 1
         out["agree"], out["seasons"] = agree, tot
-        out["survives"] = survives(out)
+        out["survives"] = survives(out, self.prm)
         return out
 
 
-def survives(s):
-    if s["n"] < 40 or abs(s["pct"] - 0.5) < 0.04 or not s["seasons"]:
+def survives(s, prm=None):
+    prm = prm or DEFAULT
+    if s["n"] < prm.surv_n or abs(s["pct"] - 0.5) < prm.surv_off or not s["seasons"]:
         return False
     d = np.sign(s["pct"] - 0.5)
     for k in ("h1_pct", "h2_pct"):
-        if np.isnan(s[k]) or d * (s[k] - 0.5) < 0.02:
+        if np.isnan(s[k]) or d * (s[k] - 0.5) < prm.surv_half:
             return False
-    return s["agree"] / s["seasons"] >= 0.6
+    return s["agree"] / s["seasons"] >= prm.surv_agree
 
 
 def halves_agree(s, base=0.5):
@@ -69,7 +89,8 @@ def halves_agree(s, base=0.5):
 
 
 class Context:
-    def __init__(self, tg, gm, season, week, window, only_unplayed, exclude=()):
+    def __init__(self, tg, gm, season, week, window, only_unplayed, exclude=(), params=None):
+        self.prm = params or DEFAULT
         self.season, self.week, self.window = season, week, window
         self.lo, self.hi = max(1, week - window), min(18, week + window)
         self.exclude = tuple(exclude)
@@ -86,14 +107,14 @@ class Context:
         self.HA = tg[hist].reset_index(drop=True)        # side history, all weeks
         self.HT = TR.eval_traits(self.H, TR.SIDE_ALL)
         self.HAT = TR.eval_traits(self.HA, TR.SIDE_ALL)
-        self.P = Pop(self.H.ats, self.H.season, "cover", "miss", self.split)
-        self.PA = Pop(self.HA.ats, self.HA.season, "cover", "miss", self.split)
+        self.P = Pop(self.H.ats, self.H.season, "cover", "miss", self.split, self.prm)
+        self.PA = Pop(self.HA.ats, self.HA.season, "cover", "miss", self.split, self.prm)
         self.HA_inwin = self.HA.week.between(self.lo, self.hi).values
 
         ghist = (gm.season < season) & ~gm.season.isin(self.exclude) & gm.week.between(self.lo, self.hi)
         self.G = gm[ghist].reset_index(drop=True)
         self.GT = TR.eval_traits(self.G, TR.GAME_LIB)
-        self.GP = Pop(self.G.ou, self.G.season, "over", "under", self.split)
+        self.GP = Pop(self.G.ou, self.G.season, "over", "under", self.split, self.prm)
 
         cur = (tg.season == season) & (tg.week == week)
         gcur = (gm.season == season) & (gm.week == week)
@@ -119,7 +140,7 @@ class Context:
                 continue
             m = base & self.HT[name].values
             s = self.P.stats(m)
-            if s["n"] < 20:
+            if s["n"] < min(20, self.prm.surv_n):
                 continue
             rows.append({"cut": name, "group": group, **s})
         return self.P.stats(base), pd.DataFrame(rows)
@@ -130,13 +151,13 @@ class Context:
         lib = [t for t in TR.GAME_LIB if t[0] not in TR.GAME_SWEEP_EXCLUDE]
         for name, group, _ in lib:
             s = self.GP.stats(self.GT[name].values)
-            if s["n"] < 20:
+            if s["n"] < min(20, self.prm.surv_n):
                 continue
             rows.append({"cut": name, "group": group, **s})
         pairs = []
         for (a, _, _), (b, _, _) in itertools.combinations(lib, 2):
             m = self.GT[a].values & self.GT[b].values
-            if m.sum() < 40:
+            if m.sum() < self.prm.surv_n:
                 continue
             s = self.GP.stats(m)
             if s["survives"] and s["pct"] > 0.5:
@@ -211,7 +232,7 @@ class Context:
             for t in true_cond:
                 m = am & self.HT[t].values
                 s = self.P.stats(m, a["pct"])
-                if s["n"] < 10:
+                if s["n"] < self.prm.cond_n:
                     continue
                 conds.append({"cut": f"{t}, {alab}", "trait": t, "anchor": alab, "anchor_pct": a["pct"], **s})
         conds = pd.DataFrame(conds)
@@ -265,7 +286,7 @@ class Context:
         c = read["conds"]
         if not len(c):
             return 0.0, 0, 0
-        return float(c.zadj.sum()), int((c.zadj >= 0.5).sum()), int((c.zadj <= -0.5).sum())
+        return float(c.zadj.sum()), int((c.zadj >= self.prm.side_breadth_z).sum()), int((c.zadj <= -self.prm.side_breadth_z).sum())
 
     # ---------- prior-game chain ----------
 
@@ -393,19 +414,19 @@ class Context:
         for k in (1, 2, 3):
             for combo in itertools.combinations(base, k):
                 m = np.logical_and.reduce([masks[c] for c in combo])
-                if m.sum() < 10:
+                if m.sum() < self.prm.total_n:
                     continue
                 s = self.GP.stats(m)
-                if s["n"] >= 10:
+                if s["n"] >= self.prm.total_n:
                     rows.append({"cut": ", ".join(combo), **s})
                 for bl, bmask in bands.items():
                     if k == 3:
                         continue
                     mm = m & bmask
-                    if mm.sum() < 10:
+                    if mm.sum() < self.prm.total_n:
                         continue
                     s = self.GP.stats(mm)
-                    if s["n"] >= 10:
+                    if s["n"] >= self.prm.total_n:
                         rows.append({"cut": ", ".join(combo) + ", " + bl, **s})
         rows = pd.DataFrame(rows)
         if len(rows):
@@ -415,7 +436,8 @@ class Context:
 
     # ---------- combined ranking ----------
 
-    def candidates(self, side_reads, fav_scores, over_scores, total_reads, top_total=25):
+    def candidates(self, side_reads, fav_scores, over_scores, total_reads, top_total=None):
+        top_total = top_total or self.prm.total_top
         """Every side and both total directions per game, with raw and standardized signals."""
         fs = {(r.game_id, r.team): r.score for r in fav_scores.itertuples()} if len(fav_scores) else {}
         os_ = {r.game_id: r.score for r in over_scores.itertuples()} if len(over_scores) else {}
@@ -436,8 +458,8 @@ class Context:
             g = self.gcur.loc[j]
             top = rows.head(top_total) if len(rows) else rows
             zsum = float(top.z.sum()) if len(top) else 0.0
-            nov = int((top.z >= 1).sum()) if len(top) else 0
-            nun = int((top.z <= -1).sum()) if len(top) else 0
+            nov = int((top.z >= self.prm.total_breadth_z).sum()) if len(top) else 0
+            nun = int((top.z <= -self.prm.total_breadth_z).sum()) if len(top) else 0
             sw = os_.get(g.game_id, 0.0)
             for d, sgn in (("over", 1), ("under", -1)):
                 tots.append({"game_id": g.game_id, "play": f"{g.away} at {g.home} {d} {g.total_line:g}",

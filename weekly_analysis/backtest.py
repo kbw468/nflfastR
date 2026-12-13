@@ -30,7 +30,8 @@ SIGNALS = [("sit", "Situational z"), ("sweep", "Sweep z"), ("net", "Breadth"), (
 
 def run_week(sw):
     season, week = sw
-    ctx = A.Context(TG, GM, season, week, ARGS.window, False, exclude=ARGS.exclude)
+    ctx = A.Context(TG, GM, season, week, ARGS.window, False, exclude=ARGS.exclude,
+                    params=getattr(ARGS, "params", None))
     if not len(ctx.gcur):
         return None
     _, fav_cuts = ctx.favorite_sweep()
