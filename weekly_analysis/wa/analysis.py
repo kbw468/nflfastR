@@ -7,19 +7,18 @@ import pandas as pd
 
 from . import traits as TR
 
-SPLIT = 2020  # hold-out halves: first..SPLIT, SPLIT+1..last
 
 
 class Pop:
     """Outcome arrays for a population of rows; stats for boolean masks over it."""
 
-    def __init__(self, result, seasons, win, loss):
+    def __init__(self, result, seasons, win, loss, split):
         r = np.asarray(result, dtype=object)
         self.w = (r == win)
         self.l = (r == loss)
         self.p = (r == "push")
         self.season = np.asarray(seasons, dtype=int)
-        self.h1 = self.season <= SPLIT
+        self.h1 = self.season <= split  # hold-out halves: first..split, split+1..last
         self.seasons = np.unique(self.season)
 
     def rec(self, m):
@@ -70,27 +69,31 @@ def halves_agree(s, base=0.5):
 
 
 class Context:
-    def __init__(self, tg, gm, season, week, window, only_unplayed):
+    def __init__(self, tg, gm, season, week, window, only_unplayed, exclude=()):
         self.season, self.week, self.window = season, week, window
         self.lo, self.hi = max(1, week - window), min(18, week + window)
-        self.first_hist = int(tg.season.min())
-        self.last_hist = season - 1
+        self.exclude = tuple(exclude)
         self.tg, self.gm = tg, gm
+        hs = sorted(s for s in tg.season.unique() if s < season and s not in self.exclude)
+        self.first_hist, self.last_hist = int(hs[0]), int(hs[-1])
+        k = (len(hs) + 1) // 2
+        self.split = int(hs[k - 1])
+        h2 = [x for x in hs if x > self.split]
 
-        hist = (tg.season < season) & (tg.season >= self.first_hist)
+        hist = (tg.season < season) & ~tg.season.isin(self.exclude)
         win = hist & tg.week.between(self.lo, self.hi)
         self.H = tg[win].reset_index(drop=True)          # side history, in window
         self.HA = tg[hist].reset_index(drop=True)        # side history, all weeks
         self.HT = TR.eval_traits(self.H, TR.SIDE_ALL)
         self.HAT = TR.eval_traits(self.HA, TR.SIDE_ALL)
-        self.P = Pop(self.H.ats, self.H.season, "cover", "miss")
-        self.PA = Pop(self.HA.ats, self.HA.season, "cover", "miss")
+        self.P = Pop(self.H.ats, self.H.season, "cover", "miss", self.split)
+        self.PA = Pop(self.HA.ats, self.HA.season, "cover", "miss", self.split)
         self.HA_inwin = self.HA.week.between(self.lo, self.hi).values
 
-        ghist = (gm.season < season) & (gm.season >= self.first_hist) & gm.week.between(self.lo, self.hi)
+        ghist = (gm.season < season) & ~gm.season.isin(self.exclude) & gm.week.between(self.lo, self.hi)
         self.G = gm[ghist].reset_index(drop=True)
         self.GT = TR.eval_traits(self.G, TR.GAME_LIB)
-        self.GP = Pop(self.G.ou, self.G.season, "over", "under")
+        self.GP = Pop(self.G.ou, self.G.season, "over", "under", self.split)
 
         cur = (tg.season == season) & (tg.week == week)
         gcur = (gm.season == season) & (gm.week == week)
@@ -101,8 +104,10 @@ class Context:
         self.curT = TR.eval_traits(self.cur, TR.SIDE_ALL)
         self.gcur = gm[gcur].sort_values(["gameday", "gametime", "game_id"]).reset_index(drop=True)
         self.gcurT = TR.eval_traits(self.gcur, TR.GAME_LIB)
-        self.hist_label = f"{self.first_hist}–{str(self.last_hist)[2:]}"
-        self.halves = (f"{self.first_hist}–{str(SPLIT)[2:]}", f"{SPLIT + 1}–{str(self.last_hist)[2:]}")
+        self.hist_label = f"{self.first_hist}–{str(self.last_hist)[2:]}" + (
+            f" excl. {', '.join(map(str, self.exclude))}" if any(self.first_hist < x < self.last_hist for x in self.exclude) else "")
+        self.halves = (f"{self.first_hist}–{str(self.split)[2:]}",
+                       f"{h2[0]}–{str(h2[-1])[2:]}" if h2 else "—")
 
     # ---------- sweeps ----------
 
@@ -195,7 +200,7 @@ class Context:
             uniq.append((lab, m))
         return uniq
 
-    def side_read(self, i):
+    def side_read(self, i, full=True):
         r = self.cur.loc[i]
         anchors = self.anchors(r)
         anc = [{"cut": lab, **self.P.stats(m)} for lab, m in anchors]
@@ -213,6 +218,8 @@ class Context:
         if len(conds):
             conds["absz"] = conds.z.abs()
             conds = conds.sort_values("absz", ascending=False).reset_index(drop=True)
+        if not full:  # ranking inputs only
+            return {"row": r, "anchors": anc, "conds": conds}
 
         pairs = []
         for (alab, am), a in zip(anchors, anc):
@@ -408,7 +415,8 @@ class Context:
 
     # ---------- combined ranking ----------
 
-    def rank(self, side_reads, fav_scores, over_scores, total_reads, top_total=25):
+    def candidates(self, side_reads, fav_scores, over_scores, total_reads, top_total=25):
+        """Every side and both total directions per game, with raw and standardized signals."""
         fs = {(r.game_id, r.team): r.score for r in fav_scores.itertuples()} if len(fav_scores) else {}
         os_ = {r.game_id: r.score for r in over_scores.itertuples()} if len(over_scores) else {}
         sides = []
@@ -421,7 +429,8 @@ class Context:
                 opp = self.cur[(self.cur.game_id == r.game_id) & (self.cur.team != r.team)]
                 sw = -fs.get((r.game_id, opp.team.iat[0]), 0.0) if len(opp) else 0.0
             sides.append({"game_id": r.game_id, "play": f"{r.team} {fmt_line(r.line)}", "sit": sit, "sweep": sw,
-                          "for": fr, "against": ag, "kind": "side"})
+                          "for": fr, "against": ag, "kind": "side", "team": r.team, "line": r.line,
+                          "fav": bool(r.fav), "site": r.site})
         tots = []
         for j, rows in total_reads.items():
             g = self.gcur.loc[j]
@@ -433,7 +442,8 @@ class Context:
             for d, sgn in (("over", 1), ("under", -1)):
                 tots.append({"game_id": g.game_id, "play": f"{g.away} at {g.home} {d} {g.total_line:g}",
                              "sit": sgn * zsum, "sweep": sgn * sw, "for": nov if sgn > 0 else nun,
-                             "against": nun if sgn > 0 else nov, "kind": "total"})
+                             "against": nun if sgn > 0 else nov, "kind": "total", "dir": d,
+                             "total_line": g.total_line})
         out = []
         for rows in (sides, tots):
             df = pd.DataFrame(rows)
@@ -446,8 +456,12 @@ class Context:
             df["strength"] = (df.sit_s + df.sweep_s) / 2
             df["breadth"] = df.net_s
             df["score"] = (df.strength + df.breadth) / 2
-            df = df.sort_values("score", ascending=False).drop_duplicates("game_id")
             out.append(df)
+        return out
+
+    def rank(self, *args, **kw):
+        out = [df.sort_values("score", ascending=False).drop_duplicates("game_id")
+               for df in self.candidates(*args, **kw)]
         return pd.concat(out).sort_values("score", ascending=False).reset_index(drop=True)
 
 
