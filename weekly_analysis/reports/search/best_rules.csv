@@ -1,0 +1,17 @@
+floor,kind,config,weights,role,band,weeks,agree,gap_top,gap_min,w,l,n,pct,units
+600,side,survival liberal,sit 1 / sweep 0.5 / breadth 0,any side,any line,weeks 1–6,no agreement needed,1.0,0.007234568828660581,364,271,635,0.573228346456693,65.89999999999998
+400,side,window ±3,sit 2 / sweep 0.5 / breadth 2,any side,any line,weeks 1–6,sweep z agrees,1.0,0.03902145547974201,238,171,409,0.5819070904645477,49.89999999999998
+250,side,window ±3,sit 0.5 / sweep 0 / breadth 0.5,road team,any line,weeks 1–6,no agreement needed,1.0,0.01569922786643735,176,98,274,0.6423357664233577,68.19999999999999
+150,side,window ±3,sit 2 / sweep 0.5 / breadth 0,road team,any line,weeks 1–6,no agreement needed,0.5,2.829625722230163,101,51,152,0.6644736842105263,44.9
+100,side,window ±3,sit 0 / sweep 0.5 / breadth 2,road team,any line,weeks 1–6,no agreement needed,0.33,4.2719218072745075,69,31,100,0.69,34.9
+60,side,window ±3,sit 0.5 / sweep 0.5 / breadth 2,any side,any line,weeks 1–6,no agreement needed,0.1,8.078768475675327,48,16,64,0.75,30.4
+40,side,window ±3,sit 0.5 / sweep 2 / breadth 0.5,road dog,line 3.5–6.5,all weeks,sweep z agrees,0.2,6.849694398499443,34,9,43,0.7906976744186046,24.1
+max units,side,window ±3,sit 1 / sweep 0 / breadth 1,road team,any line,weeks 1–6,no agreement needed,1.0,0.0313984557328747,176,98,274,0.6423357664233577,68.19999999999999
+600,total,all liberal,sit 1 / sweep 0.5 / breadth 0.5,either direction,any total,weeks 1–6,no agreement needed,1.0,0.02092848988104891,351,296,647,0.5425038639876353,25.399999999999977
+400,total,all liberal,sit 1 / sweep 0.5 / breadth 0.5,under,any total,weeks 1–6,no agreement needed,1.0,0.02092848988104891,229,177,406,0.5640394088669951,34.29999999999998
+250,total,min-n strict,sit 0.5 / sweep 2 / breadth 1,under,any total,weeks 1–6,no agreement needed,1.0,0.019139407085406956,164,118,282,0.5815602836879432,34.19999999999999
+150,total,window ±6,sit 0 / sweep 0.5 / breadth 0,over,any total,weeks 13–18,no agreement needed,1.0,0.0080700090211853,99,53,152,0.6513157894736842,40.699999999999996
+100,total,breadth strict,sit 0.5 / sweep 0 / breadth 0.5,under,total 41.5–46.5,weeks 1–6,no agreement needed,0.5,1.0866397713029985,68,35,103,0.6601941747572816,29.5
+60,total,window ±6,sit 0.5 / sweep 2 / breadth 0.5,over,any total,weeks 13–18,no agreement needed,0.5,1.4794467955589536,45,15,60,0.75,28.5
+40,total,window ±6,sit 0 / sweep 0.5 / breadth 0,over,any total,weeks 13–18,no agreement needed,0.33,0.5643578309163036,38,12,50,0.76,24.799999999999997
+max units,total,window ±6,sit 0 / sweep 2 / breadth 0,over,any total,weeks 13–18,sweep z agrees,1.0,0.0322800360847412,99,53,152,0.6513157894736842,40.699999999999996
