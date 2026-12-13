@@ -100,33 +100,37 @@ def rec_cells(df):
 REC_HEAD = ["Record", "Pct", "z vs 50%", "n", "Units at −110", "ROI"]
 
 
-def summarize(c, a, doc):
+def summarize(c, a, doc, kinds):
     played = c[c.res.notna()]
     seasons = sorted(played.season.unique())
-    doc.h1("Backtest — breadth vs. situational z vs. sweep z")
+    title = {"side": "sides (ATS)", "total": "totals (O/U)"}[kinds[0][0]]
+    doc.h1(f"Backtest, {title} — breadth vs. situational z vs. sweep z")
     doc.p(f"Walk-forward, test seasons {', '.join(map(str, seasons))}; {', '.join(map(str, a.exclude)) or 'none'} "
           "excluded from both the test set and every history pool. Each week is built exactly as the live report: "
           f"history = all earlier seasons, rolling window target week ±{a.window}, same cuts, same survival test "
           "(hold-out halves split the available history seasons at the midpoint), same per-week standardization. "
           "Lines and results are nflverse closing lines, so this reads the signals against the close, not the "
           "Thursday snapshot the live report uses.")
-    doc.p("Each signal picks on its own: per game, the side (or total direction) with the higher value of that "
-          "signal. A tie makes no pick — sweep z is 0 on both sides whenever no surviving cut is true, so it picks "
-          "far fewer games. Totals: over and under are exact mirrors on all three signals, so the pick is the sign. "
-          "Sides: situational z and breadth are computed separately for each side, sweep z is mirrored. "
-          "Nothing is filtered, thresholded or tuned. Units assume −110 both ways (52.38% breakeven).")
+    how = ("Situational z and breadth are computed separately for each side; sweep z is mirrored (favorite score "
+           "vs. its negative for the dog)." if kinds[0][0] == "side" else
+           "Over and under are exact mirrors on all three signals, so each signal's pick is its sign.")
+    doc.p("Each signal picks on its own: per game, the " + ("side" if kinds[0][0] == "side" else "total direction") +
+          " with the higher value of that signal. A tie makes no pick — sweep z is 0 on both sides whenever no "
+          f"surviving cut is true, so it picks fewer games. {how} Nothing is filtered, thresholded or tuned. "
+          "Units assume −110 both ways (52.38% breakeven).")
 
     doc.h3("History behind each test season")
     wk = played.drop_duplicates(["season", "week"])
-    doc.table(["Season", "History", "Weeks", "Surviving favorite cuts / week", "Surviving over cuts + pairs / week"],
+    scol, slab = (("fav_surv", "Surviving favorite cuts / week") if kinds[0][0] == "side"
+                  else ("over_surv", "Surviving over cuts + pairs / week"))
+    doc.table(["Season", "History", "Weeks", slab],
               [[s, wk[wk.season == s]["hist"].iat[0], int((wk.season == s).sum()),
-                f"{wk[wk.season == s].fav_surv.mean():.1f}", f"{wk[wk.season == s].over_surv.mean():.1f}"]
-               for s in seasons], widths=[0.1, 0.3, 0.1, 0.25, 0.25])
+                f"{wk[wk.season == s][scol].mean():.1f}"] for s in seasons], widths=[0.15, 0.4, 0.15, 0.3])
     doc.p("Fewer history seasons make the 60%-of-seasons test easier to pass, so early test years carry more "
           "surviving cuts and larger sweep z. Standardization is per week, so this changes how often sweep z picks, "
           "not its scale against the other two signals.")
 
-    for kind, label in (("side", "Sides (ATS)"), ("total", "Totals (O/U)")):
+    for kind, label in kinds:
         doc.h2(label)
         P = {sig: picks(played, kind, sig) for sig, _ in SIGNALS}
         games = played[played.kind == kind].game_id.nunique()
@@ -267,13 +271,14 @@ def main():
         c = attach_outcomes(pd.concat(parts, ignore_index=True), TG, GM)
         c.to_csv(cpath, index=False)
 
-    doc = report.Doc()
-    summarize(c, a, doc)
-    with open(os.path.join(a.out, "backtest.md"), "w") as f:
-        f.write(report.to_markdown(doc.blocks))
-    pdf = os.path.join(a.out, "backtest.pdf")
-    report.to_pdf(doc.blocks, pdf, "Signal backtest")
-    print(f"Wrote {pdf}")
+    for kind, label, name in (("side", "Sides (ATS)", "backtest_sides"), ("total", "Totals (O/U)", "backtest_totals")):
+        doc = report.Doc()
+        summarize(c, a, doc, [(kind, label)])
+        with open(os.path.join(a.out, name + ".md"), "w") as f:
+            f.write(report.to_markdown(doc.blocks))
+        pdf = os.path.join(a.out, name + ".pdf")
+        report.to_pdf(doc.blocks, pdf, f"Signal backtest — {label}")
+        print(f"Wrote {pdf}")
 
 
 if __name__ == "__main__":

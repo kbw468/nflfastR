@@ -1,23 +1,30 @@
 # Week 14 2026 — Full analysis
 
-1. Combined ranking with method. 2. Favorite and over sweeps, weeks 10–18. 3. Game files.
+1. Rankings with method, sides and totals separately. 2. Favorite and over sweeps, weeks 10–18. 3. Game files.
 
-# Week 14 2026 — Combined ranking, signal strength and breadth
+# Week 14 2026 — Rankings, signal strength and breadth
 
-Lines from nflverse games.csv, snapshot Dec 13. Window weeks 10–18, 2015–25, rolling (target week ±4). Equal weight: Score = (Strength + Breadth) ÷ 2; Strength = average of standardized anchor-adjusted situational z and standardized sweep z; Breadth = standardized net cuts for minus against; sides standardized against sides, totals against totals; one side and one total direction per game (the higher-scoring of the two). Situational z for a side = sum of anchor-adjusted z over its first-order conditionals (n ≥ 10); for a total = sum of z over the top 25 rows of its total read. Breadth counts cuts at |z| ≥ 0.5 (sides) or ≥ 1 (totals).
+Lines from nflverse games.csv, snapshot Dec 13. Window weeks 10–18, 2015–25, rolling (target week ±4). Equal weight: Score = (Strength + Breadth) ÷ 2; Strength = average of standardized anchor-adjusted situational z and standardized sweep z; Breadth = standardized net cuts for minus against; sides are standardized and ranked against sides, totals against totals; one side and one total direction per game (the higher-scoring of the two). Situational z for a side = sum of anchor-adjusted z over its first-order conditionals (n ≥ 10); for a total = sum of z over the top 25 rows of its total read. Breadth counts cuts at |z| ≥ 0.5 (sides) or ≥ 1 (totals).
+
+## Sides
+
+| # | Play | Score | Strength | Breadth for / against | Situational z | Sweep z |
+|---|---|---|---|---|---|---|
+| 1 | SEA −9.5 | +1.04 | +1.14 | 23 / 8 | +14.7 | +1.1 |
+| 2 | LAC +3.0 | +0.86 | +1.28 | 27 / 18 | +11.2 | +1.6 |
+| 3 | SF −4.5 | +0.73 | +0.45 | 26 / 10 | +13.4 | +0.0 |
+| 4 | PIT +6.5 | +0.67 | +0.40 | 26 / 11 | +12.2 | +0.0 |
+| 5 | GB +2.5 | +0.40 | +0.26 | 17 / 7 | +9.0 | +0.0 |
+
+## Totals
 
 | # | Play | Score | Strength | Breadth for / against | Situational z | Sweep z |
 |---|---|---|---|---|---|---|
 | 1 | LAC at LV under 43.5 | +1.63 | +1.84 | 22 / 3 | +47.7 | +3.3 |
 | 2 | PIT at JAX under 37.5 | +1.08 | +0.90 | 21 / 4 | +29.7 | +1.3 |
-| 3 | SEA −9.5 | +1.04 | +1.14 | 23 / 8 | +14.7 | +1.1 |
-| 4 | LAC +3.0 | +0.86 | +1.28 | 27 / 18 | +11.2 | +1.6 |
-| 5 | SF −4.5 | +0.73 | +0.45 | 26 / 10 | +13.4 | +0.0 |
-| 6 | PIT +6.5 | +0.67 | +0.40 | 26 / 11 | +12.2 | +0.0 |
-| 7 | LA at SF under 46.5 | +0.64 | +0.46 | 18 / 7 | +25.5 | +0.1 |
-| 8 | BUF at GB under 51.5 | +0.51 | +0.20 | 18 / 7 | +21.4 | −0.5 |
-| 9 | GB +2.5 | +0.40 | +0.26 | 17 / 7 | +9.0 | +0.0 |
-| 10 | NYG at SEA over 39.5 | +0.20 | +0.17 | 14 / 11 | +10.3 | +0.0 |
+| 3 | LA at SF under 46.5 | +0.64 | +0.46 | 18 / 7 | +25.5 | +0.1 |
+| 4 | BUF at GB under 51.5 | +0.51 | +0.20 | 18 / 7 | +21.4 | −0.5 |
+| 5 | NYG at SEA over 39.5 | +0.20 | +0.17 | 14 / 11 | +10.3 | +0.0 |
 
 # Week 14 2026 — Favorite-only sweep and Over sweep
 

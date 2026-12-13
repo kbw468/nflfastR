@@ -86,23 +86,29 @@ def build_summary(doc, ctx, fav_base, fav_cuts, fav_scores, over_base, over_cuts
     S, W = ctx.season, ctx.week
     win = f"weeks {ctx.lo}–{ctx.hi}, {ctx.hist_label}"
     doc.h1(f"Week {W} {S} — Full analysis")
-    doc.p(f"1. Combined ranking with method. 2. Favorite and over sweeps, {win.split(',')[0]}. 3. Game files.")
+    doc.p(f"1. Rankings with method, sides and totals separately. 2. Favorite and over sweeps, {win.split(',')[0]}. 3. Game files.")
     doc.page()
 
-    doc.h1(f"Week {W} {S} — Combined ranking, signal strength and breadth")
+    doc.h1(f"Week {W} {S} — Rankings, signal strength and breadth")
     doc.p(f"Lines from nflverse games.csv, snapshot {snapshot}. Window {win}, rolling (target week ±{ctx.window}). "
           "Equal weight: Score = (Strength + Breadth) ÷ 2; Strength = average of standardized anchor-adjusted "
           "situational z and standardized sweep z; Breadth = standardized net cuts for minus against; sides "
-          "standardized against sides, totals against totals; one side and one total direction per game "
-          "(the higher-scoring of the two). Situational z for a side = sum of anchor-adjusted z over its "
+          "are standardized and ranked against sides, totals against totals; one side and one total direction per "
+          "game (the higher-scoring of the two). Situational z for a side = sum of anchor-adjusted z over its "
           "first-order conditionals (n ≥ 10); for a total = sum of z over the top 25 rows of its total read. "
           "Breadth counts cuts at |z| ≥ 0.5 (sides) or ≥ 1 (totals).")
-    rows = []
-    for k, (_, r) in enumerate(ranking.iterrows(), 1):
-        rows.append([k, r.play, sg(r.score), sg(r.strength), f"{r['for']} / {r.against}", sg(r.sit, 1),
-                     sg(r.sweep, 1)])
-    doc.table(["#", "Play", "Score", "Strength", "Breadth for / against", "Situational z", "Sweep z"], rows,
-              widths=[0.05, 0.30, 0.10, 0.11, 0.17, 0.14, 0.13])
+    for kind, label in (("side", "Sides"), ("total", "Totals")):
+        sub = ranking[ranking.kind == kind]
+        doc.h2(label)
+        if not len(sub):
+            doc.p("None.")
+            continue
+        rows = []
+        for k, (_, r) in enumerate(sub.iterrows(), 1):
+            rows.append([k, r.play, sg(r.score), sg(r.strength), f"{r['for']} / {r.against}", sg(r.sit, 1),
+                         sg(r.sweep, 1)])
+        doc.table(["#", "Play", "Score", "Strength", "Breadth for / against", "Situational z", "Sweep z"], rows,
+                  widths=[0.05, 0.30, 0.10, 0.11, 0.17, 0.14, 0.13])
     doc.page()
 
     # ---- favorite sweep ----

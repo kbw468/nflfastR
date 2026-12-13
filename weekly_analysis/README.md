@@ -14,7 +14,7 @@ Output goes to `reports/<season>_wk<NN>/`:
 - `Week<N>_<season>_full_analysis.pdf`: the combined report.
 - `summary.md`: the ranking, sweeps and the game index.
 - `games/<season>_<wk>_<AWAY>_<HOME>.md`: one read per game.
-- `ranking.csv`
+- `ranking_sides.csv` and `ranking_totals.csv`
 
 If the target week has no spread or total in `games.csv` yet, the run stops with a message. Rerun with `--refresh` once lines post.
 
@@ -32,3 +32,12 @@ If the target week has no spread or total in `games.csv` yet, the run stops with
 - **Box score:** off yards = passing + rushing yards. TO = interceptions + sack, rush and receiving fumbles lost.
 - **EPA:** from play-by-play, over pass and run plays. SR is the success rate on those same plays.
 - **Travel:** great-circle miles from the team's home stadium to the game site, using the built-in stadium table.
+
+## Backtest
+
+```bash
+python3 backtest.py              # 2019 and 2021-2026, 2020 excluded from tests and history
+python3 backtest.py --reuse      # re-summarize reports/backtest/candidates.csv
+```
+
+This writes `reports/backtest/backtest_sides.pdf` and `backtest_totals.pdf`. Each walk-forward week uses only earlier seasons as history.

@@ -69,7 +69,8 @@ def main():
         full += d.blocks
     with open(os.path.join(out, "summary.md"), "w") as f:
         f.write(report.to_markdown(summary.blocks + index.blocks))
-    ranking.to_csv(os.path.join(out, "ranking.csv"), index=False)
+    for kind, name in (("side", "ranking_sides.csv"), ("total", "ranking_totals.csv")):
+        ranking[ranking.kind == kind].to_csv(os.path.join(out, name), index=False)
     tag = f"Week{a.week}_{a.season}" + ("_remaining" if a.unplayed else "")
     pdf = os.path.join(out, f"{tag}_full_analysis.pdf")
     report.to_pdf(full, pdf, f"Week {a.week} {a.season} — Full analysis")
