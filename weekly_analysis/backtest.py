@@ -178,6 +178,45 @@ def summarize(c, a, doc, kinds):
                                 ("home team", d.site == "home"), ("road team", d.site == "road")):
                     rows.append([lab, name] + rec_cells(d[m]))
             doc.table(["Signal", "Pick"] + REC_HEAD, rows, widths=[0.2, 0.13, 0.19, 0.09, 0.1, 0.07, 0.12, 0.1])
+
+            roles = ["road dog", "home favorite", "home dog", "road favorite", "neutral-site favorite",
+                     "neutral-site dog"]
+
+            def role_of(df):
+                return np.where(df.fav == True, df.site.str.replace("neutral", "neutral-site") + " favorite",  # noqa: E712
+                                df.site.str.replace("neutral", "neutral-site") + " dog")
+
+            base = played[(played.kind == "side") & (played.line != 0)].copy()
+            base["role"] = role_of(base)
+            for sig in P:
+                if len(P[sig]):
+                    P[sig] = P[sig][P[sig].fav.notna()]
+                    P[sig]["role"] = role_of(P[sig])
+            doc.h3("By role of the pick")
+            doc.p("Base rate = every team in that role in the test sample, picked or not. A signal's record in a role "
+                  "reads against that base, not against 50%.")
+            rows = []
+            for rl in roles:
+                b_ = base[base.role == rl]
+                if not len(b_):
+                    continue
+                rows.append([rl, "base rate (all games)"] + rec_cells(b_))
+                for sig, lab in SIGNALS:
+                    d = P[sig]
+                    rows.append(["", lab] + rec_cells(d[d.role == rl] if len(d) else d))
+            doc.table(["Role", "Signal"] + REC_HEAD, rows, widths=[0.17, 0.19, 0.17, 0.08, 0.1, 0.07, 0.12, 0.1])
+
+            doc.h3("Role of the pick by season, combined score")
+            d = P["score"]
+            rows = []
+            for rl in roles[:4]:
+                row = [rl]
+                for s_ in seasons:
+                    w, l, p_, pc, _, _ = rec(d[(d.role == rl) & (d.season == s_)])
+                    row.append(f"{report.wlp(w, l, p_)} {report.pct(pc)}")
+                rows.append(row)
+            doc.table(["Role"] + [str(s_) for s_ in seasons], rows,
+                      widths=[0.16] + [0.84 / len(seasons)] * len(seasons))
         else:
             doc.h3("By direction picked")
             rows = []

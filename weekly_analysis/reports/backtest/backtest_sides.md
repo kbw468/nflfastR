@@ -83,6 +83,52 @@ Gap = picked candidate's standardized value minus the other side's. Terciles are
 | Combined score | home team | 439–456–22 | 49.1% | −0.57 | 895 | −62.6 | −0.064 |
 | Combined score | road team | 437–397–27 | 52.4% | +1.39 | 834 | +0.3 | +0.000 |
 
+### By role of the pick
+
+Base rate = every team in that role in the test sample, picked or not. A signal's record in a role reads against that base, not against 50%.
+
+| Role | Signal | Record | Pct | z vs 50% | n | Units at −110 | ROI |
+|---|---|---|---|---|---|---|---|
+| road dog | base rate (all games) | 542–494–32 | 52.3% | +1.49 | 1036 | −1.4 | −0.001 |
+|  | Situational z | 277–248–15 | 52.8% | +1.27 | 525 | +4.2 | +0.007 |
+|  | Sweep z | 308–267–19 | 53.6% | +1.71 | 575 | +14.3 | +0.023 |
+|  | Breadth | 270–262–17 | 50.8% | +0.35 | 532 | −18.2 | −0.031 |
+|  | Combined score | 299–257–18 | 53.8% | +1.78 | 556 | +16.3 | +0.027 |
+| home favorite | base rate (all games) | 494–542–32 | 47.7% | −1.49 | 1036 | −102.2 | −0.090 |
+|  | Situational z | 246–265–17 | 48.1% | −0.84 | 511 | −45.5 | −0.081 |
+|  | Sweep z | 164–164–11 | 50.0% | +0.00 | 328 | −16.4 | −0.045 |
+|  | Breadth | 223–260–15 | 46.2% | −1.68 | 483 | −63.0 | −0.119 |
+|  | Combined score | 237–243–14 | 49.4% | −0.27 | 480 | −30.3 | −0.057 |
+| home dog | base rate (all games) | 342–351–17 | 49.4% | −0.34 | 693 | −44.1 | −0.058 |
+|  | Situational z | 206–209–8 | 49.6% | −0.15 | 415 | −23.9 | −0.052 |
+|  | Sweep z | 174–184–8 | 48.6% | −0.53 | 358 | −28.4 | −0.072 |
+|  | Breadth | 207–210–9 | 49.6% | −0.15 | 417 | −24.0 | −0.052 |
+|  | Combined score | 202–213–8 | 48.7% | −0.54 | 415 | −32.3 | −0.071 |
+| road favorite | base rate (all games) | 351–342–17 | 50.6% | +0.34 | 693 | −25.2 | −0.033 |
+|  | Situational z | 142–136–9 | 51.1% | +0.36 | 278 | −7.6 | −0.025 |
+|  | Sweep z | 140–141–8 | 49.8% | −0.06 | 281 | −15.1 | −0.049 |
+|  | Breadth | 135–131–8 | 50.8% | +0.25 | 266 | −9.1 | −0.031 |
+|  | Combined score | 138–140–9 | 49.6% | −0.12 | 278 | −16.0 | −0.052 |
+| neutral-site favorite | base rate (all games) | 22–17–1 | 56.4% | +0.80 | 39 | +3.3 | +0.077 |
+|  | Situational z | 10–9 | 52.6% | +0.23 | 19 | +0.1 | +0.005 |
+|  | Sweep z | 11–2 | 84.6% | +2.50 | 13 | +8.8 | +0.615 |
+|  | Breadth | 7–8 | 46.7% | −0.26 | 15 | −1.8 | −0.109 |
+|  | Combined score | 13–3 | 81.2% | +2.50 | 16 | +9.7 | +0.551 |
+| neutral-site dog | base rate (all games) | 17–22–1 | 43.6% | −0.80 | 39 | −7.2 | −0.168 |
+|  | Situational z | 8–12–1 | 40.0% | −0.89 | 20 | −5.2 | −0.236 |
+|  | Sweep z | 14–10–1 | 58.3% | +0.82 | 24 | +3.0 | +0.114 |
+|  | Breadth | 8–13–1 | 38.1% | −1.09 | 21 | −6.3 | −0.273 |
+|  | Combined score | 14–9–1 | 60.9% | +1.04 | 23 | +4.1 | +0.162 |
+
+### Role of the pick by season, combined score
+
+| Role | 2019 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|
+| road dog | 47–35–6 57.3% | 45–33–3 57.7% | 42–31–4 57.5% | 46–45–2 50.5% | 43–36–1 54.4% | 43–41 51.2% | 33–36–2 47.8% |
+| home favorite | 24–39–2 38.1% | 38–41 48.1% | 41–44–2 48.2% | 36–29–5 55.4% | 46–30–2 60.5% | 34–37–1 47.9% | 18–23–2 43.9% |
+| home dog | 28–34–1 45.2% | 33–32 50.8% | 31–22–2 58.5% | 32–24–4 57.1% | 27–44 38.0% | 33–32 50.8% | 18–25–1 41.9% |
+| road favorite | 17–17–1 50.0% | 21–22–1 48.8% | 21–23–2 47.7% | 28–13–3 68.3% | 14–23–1 37.8% | 21–23 47.7% | 16–19–1 45.7% |
+
 ### Agreement between signals
 
 When two signals pick the same side, the record of that shared pick; when they split, the record of each signal's own pick (the two are mirror images, pushes aside). Games where either signal made no pick are left out of that pair.
