@@ -3,3 +3,4 @@ __pycache__/
 reports/search/all_rules.csv.gz
 # Sumer-derived (licensed source; public repo)
 reports/oneoff/*_sumer.*
+data/*_sumer.*
