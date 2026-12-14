@@ -1,3 +1,5 @@
 cache/
 __pycache__/
 reports/search/all_rules.csv.gz
+# Sumer-derived (licensed source; public repo)
+weekly_analysis/reports/oneoff/*_sumer.*
